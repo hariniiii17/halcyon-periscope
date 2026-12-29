@@ -913,18 +913,51 @@ function drawDashTrail() {
 }
 
 /* =========================================================
-   Phase 14: Introduction Two-Node Periscope Puzzle
+   Phase 15: Puzzle Completion & Transition to Level 2
    ========================================================= */
+const levelBadgeEl = document.getElementById("level-badge");
+
 const introPuzzle = {
+  level: 1,
   targetRx: 0.5,
   targetRy: 0.14,
   targetRadius: 28,
   holdTime: 0,
   solved: false,
+  transitionTimer: 0,
 };
 
+function startLevel2() {
+  introPuzzle.level = 2;
+  introPuzzle.targetRx = 0.72;
+  introPuzzle.targetRy = 0.16;
+  introPuzzle.targetRadius = 24;
+  introPuzzle.holdTime = 0;
+  introPuzzle.solved = false;
+  introPuzzle.transitionTimer = 0;
+
+  batteries.left = 100;
+  batteries.right = 100;
+
+  sentries.forEach((s) => {
+    s.speed *= 1.35;
+  });
+
+  if (levelBadgeEl) {
+    levelBadgeEl.textContent = "PHASE 15 · LEVEL 2";
+  }
+}
+
 function updateIntroPuzzle(dt) {
-  if (introPuzzle.solved) return;
+  if (introPuzzle.solved) {
+    if (introPuzzle.level === 1 && introPuzzle.transitionTimer > 0) {
+      introPuzzle.transitionTimer -= dt;
+      if (introPuzzle.transitionTimer <= 0) {
+        startLevel2();
+      }
+    }
+    return;
+  }
 
   const [leftNode, rightNode] = periscopeNodes;
   const lx = canvasWidth * leftNode.rx + Math.cos(leftNode.angle) * leftNode.stalkLen;
@@ -941,6 +974,9 @@ function updateIntroPuzzle(dt) {
     introPuzzle.holdTime += dt;
     if (introPuzzle.holdTime >= 0.8) {
       introPuzzle.solved = true;
+      if (introPuzzle.level === 1) {
+        introPuzzle.transitionTimer = 1.4;
+      }
     }
   } else {
     introPuzzle.holdTime = Math.max(0, introPuzzle.holdTime - dt * 1.5);
@@ -978,16 +1014,50 @@ function drawIntroPuzzle(timeSec) {
   ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillStyle = introPuzzle.solved ? "#b8f2e6" : "#f6e7cb";
-  ctx.fillText(
-    introPuzzle.solved ? "CALIBRATED!" : "AIM BOTH BEAMS HERE",
-    tx,
-    ty + r + 18
-  );
+  let label = `L${introPuzzle.level}: AIM BOTH BEAMS HERE`;
+  if (introPuzzle.solved) {
+    label = introPuzzle.level === 1 ? "LEVEL 1 COMPLETE! NEXT →" : "LEVEL 2 COMPLETE!";
+  }
+  ctx.fillText(label, tx, ty + r + 18);
+}
+
+/* =========================================================
+   Phase 16: Challenging Tidepool Reef Obstacles
+   ========================================================= */
+const reefRocks = [
+  { rx: 0.22, ry: 0.44, radius: 22 },
+  { rx: 0.78, ry: 0.46, radius: 22 },
+  { rx: 0.3, ry: 0.86, radius: 18 },
+  { rx: 0.7, ry: 0.88, radius: 18 },
+];
+
+function drawReefObstacles() {
+  reefRocks.forEach((rock) => {
+    const x = canvasWidth * rock.rx;
+    const y = canvasHeight * rock.ry;
+
+    // Sea-foam ring
+    ctx.beginPath();
+    ctx.arc(x, y, rock.radius + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(235, 252, 250, 0.52)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Reef boulder body
+    ctx.beginPath();
+    ctx.arc(x, y, rock.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(28, 56, 68, 0.82)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(246, 231, 203, 0.45)";
+    ctx.stroke();
+  });
 }
 
 function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   drawCoveEnvironment(timestamp / 1000);
+  drawReefObstacles();
   drawIntroPuzzle(timestamp / 1000);
   drawSentries();
   drawPeriscope();
