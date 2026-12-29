@@ -847,12 +847,152 @@ function drawDualBatteryGauge() {
   });
 }
 
+/* =========================================================
+   Phase 13: High-Speed Dash Consuming Battery Energy
+   ========================================================= */
+let dashTimer = 0;
+let dashVx = 0;
+let dashVy = 0;
+let lastPointerX = 0;
+let lastPointerY = 0;
+const dashTrail = [];
+
+window.addEventListener("pointermove", (event) => {
+  if (activeNode) return;
+  const dx = event.clientX - lastPointerX;
+  const dy = event.clientY - lastPointerY;
+  if (Math.hypot(dx, dy) > 1) {
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
+    dashVx = dx;
+    dashVy = dy;
+  }
+});
+
+function triggerDash() {
+  const costEach = 10;
+  if (dashTimer > 0 || batteries.left < costEach || batteries.right < costEach) return;
+
+  batteries.left = Math.max(0, batteries.left - costEach);
+  batteries.right = Math.max(0, batteries.right - costEach);
+
+  const len = Math.hypot(dashVx, dashVy) || 1;
+  dashVx = (dashVx / len) * 680;
+  dashVy = (dashVy / len) * 680;
+  dashTimer = 0.22;
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.code === "Space") {
+    event.preventDefault();
+    triggerDash();
+  }
+});
+
+function updateDash(dt) {
+  if (dashTimer > 0) {
+    dashTimer -= dt;
+    player.x = Math.max(16, Math.min(canvasWidth - 16, player.x + dashVx * dt));
+    player.y = Math.max(16, Math.min(canvasHeight - 16, player.y + dashVy * dt));
+    dashTrail.push({ x: player.x, y: player.y, alpha: 0.75 });
+  }
+
+  for (let i = dashTrail.length - 1; i >= 0; i -= 1) {
+    dashTrail[i].alpha -= dt * 3.2;
+    if (dashTrail[i].alpha <= 0) dashTrail.splice(i, 1);
+  }
+}
+
+function drawDashTrail() {
+  dashTrail.forEach((p) => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, player.radius * p.alpha, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(100, 223, 223, ${(p.alpha * 0.65).toFixed(3)})`;
+    ctx.fill();
+  });
+}
+
+/* =========================================================
+   Phase 14: Introduction Two-Node Periscope Puzzle
+   ========================================================= */
+const introPuzzle = {
+  targetRx: 0.5,
+  targetRy: 0.14,
+  targetRadius: 28,
+  holdTime: 0,
+  solved: false,
+};
+
+function updateIntroPuzzle(dt) {
+  if (introPuzzle.solved) return;
+
+  const [leftNode, rightNode] = periscopeNodes;
+  const lx = canvasWidth * leftNode.rx + Math.cos(leftNode.angle) * leftNode.stalkLen;
+  const ly = canvasHeight * leftNode.ry + Math.sin(leftNode.angle) * leftNode.stalkLen;
+  const rx = canvasWidth * rightNode.rx + Math.cos(rightNode.angle) * rightNode.stalkLen;
+  const ry = canvasHeight * rightNode.ry + Math.sin(rightNode.angle) * rightNode.stalkLen;
+  const hit = getRayIntersection(lx, ly, leftNode.angle, rx, ry, rightNode.angle);
+
+  const tx = canvasWidth * introPuzzle.targetRx;
+  const ty = canvasHeight * introPuzzle.targetRy;
+  const aligned = hit ? Math.hypot(hit.x - tx, hit.y - ty) <= introPuzzle.targetRadius + 14 : false;
+
+  if (aligned) {
+    introPuzzle.holdTime += dt;
+    if (introPuzzle.holdTime >= 0.8) {
+      introPuzzle.solved = true;
+    }
+  } else {
+    introPuzzle.holdTime = Math.max(0, introPuzzle.holdTime - dt * 1.5);
+  }
+}
+
+function drawIntroPuzzle(timeSec) {
+  const tx = canvasWidth * introPuzzle.targetRx;
+  const ty = canvasHeight * introPuzzle.targetRy;
+  const pulse = Math.sin(timeSec * 3.2) * 3;
+  const r = introPuzzle.targetRadius + pulse;
+
+  // Target beacon ring
+  ctx.beginPath();
+  ctx.arc(tx, ty, r, 0, Math.PI * 2);
+  ctx.fillStyle = introPuzzle.solved
+    ? "rgba(100, 223, 223, 0.35)"
+    : "rgba(246, 231, 203, 0.16)";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = introPuzzle.solved ? "#64dfdf" : "#f6e7cb";
+  ctx.stroke();
+
+  // Hold progress arc
+  if (!introPuzzle.solved && introPuzzle.holdTime > 0) {
+    const pct = Math.min(1, introPuzzle.holdTime / 0.8);
+    ctx.beginPath();
+    ctx.arc(tx, ty, r + 6, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+    ctx.strokeStyle = "#64dfdf";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+
+  // Objective label
+  ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = introPuzzle.solved ? "#b8f2e6" : "#f6e7cb";
+  ctx.fillText(
+    introPuzzle.solved ? "CALIBRATED!" : "AIM BOTH BEAMS HERE",
+    tx,
+    ty + r + 18
+  );
+}
+
 function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   drawCoveEnvironment(timestamp / 1000);
+  drawIntroPuzzle(timestamp / 1000);
   drawSentries();
   drawPeriscope();
   drawSafeCorridor();
+  drawDashTrail();
   drawPlayer();
   drawDualBatteryGauge();
 
@@ -887,7 +1027,9 @@ function animate(timestamp) {
   updateCanvas(dt);
   updatePeriscope(dt);
   updateBatteries(dt);
+  updateDash(dt);
   updateSentries(dt);
+  updateIntroPuzzle(dt);
   checkPlayerSentryCollisions(dt);
   drawCanvas(timestamp);
   requestAnimationFrame(animate);
