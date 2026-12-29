@@ -429,6 +429,48 @@ function drawPeriscope() {
   });
 }
 
+/* =========================================================
+   Phase 7: Mouse Drag Controls for Rotating Prism Stalks
+   ========================================================= */
+let activeNode = null;
+
+function findNodeAtPoint(x, y) {
+  for (const node of periscopeNodes) {
+    const baseX = canvasWidth * node.rx;
+    const baseY = canvasHeight * node.ry;
+    const headX = baseX + Math.cos(node.angle) * node.stalkLen;
+    const headY = baseY + Math.sin(node.angle) * node.stalkLen;
+    const distBase = Math.hypot(x - baseX, y - baseY);
+    const distHead = Math.hypot(x - headX, y - headY);
+    if (distBase < 52 || distHead < 52) {
+      return node;
+    }
+  }
+  return null;
+}
+
+window.addEventListener("pointerdown", (event) => {
+  if (event.target.closest(".app")) return;
+  const hit = findNodeAtPoint(event.clientX, event.clientY);
+  if (hit) {
+    activeNode = hit;
+    const baseX = canvasWidth * activeNode.rx;
+    const baseY = canvasHeight * activeNode.ry;
+    activeNode.targetAngle = Math.atan2(event.clientY - baseY, event.clientX - baseX);
+  }
+});
+
+window.addEventListener("pointermove", (event) => {
+  if (!activeNode) return;
+  const baseX = canvasWidth * activeNode.rx;
+  const baseY = canvasHeight * activeNode.ry;
+  activeNode.targetAngle = Math.atan2(event.clientY - baseY, event.clientX - baseX);
+});
+
+window.addEventListener("pointerup", () => {
+  activeNode = null;
+});
+
 document.addEventListener("keydown", (event) => {
   const step = 0.22;
   if (event.key === "q" || event.key === "Q") {
