@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Periscope Puzzle — Phase 1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="badge">PHASE 1</div>
+      <h1>Periscope Puzzle</h1>
+      <p class="subtitle">Slide the tiles into numerical order to calibrate the lens.</p>
+    </header>
+
+    <section class="controls" aria-label="Game controls">
+      <div class="difficulty" role="group" aria-label="Grid size">
+        <button class="btn-toggle active" data-size="3" type="button">3 × 3</button>
+        <button class="btn-toggle" data-size="4" type="button">4 × 4</button>
+      </div>
+      <button id="shuffle-btn" class="btn-primary" type="button">New Game</button>
+    </section>
+
+    <section class="stats" aria-label="Game statistics">
+      <div class="stat-card">
+        <span class="stat-label">Moves</span>
+        <span id="moves" class="stat-value">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Time</span>
+        <span id="timer" class="stat-value">00:00</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Best</span>
+        <span id="best" class="stat-value">—</span>
+      </div>
+    </section>
+
+    <section class="board-wrapper">
+      <div id="board" class="board" role="grid" aria-label="Sliding puzzle board"></div>
+    </section>
+
+    <footer class="hint">
+      Click a tile next to the empty slot, or use the <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> arrow keys.
+    </footer>
+  </main>
+
+  <div id="win-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="modal-card">
+      <div class="win-icon">✓</div>
+      <h2 id="win-title">Target Locked!</h2>
+      <p id="win-summary">You solved the puzzle.</p>
+      <button id="play-again-btn" class="btn-primary" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
