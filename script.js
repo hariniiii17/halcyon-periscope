@@ -678,12 +678,183 @@ function drawSentries() {
   });
 }
 
+/* =========================================================
+   Phase 11: Player Marker & Sentry Collision Detection
+   ========================================================= */
+const player = {
+  x: 0,
+  y: 0,
+  radius: 10,
+  hits: 0,
+  invulnTimer: 0,
+  alertTextTimer: 0,
+  initialized: false,
+};
+
+window.addEventListener("pointermove", (event) => {
+  if (activeNode) return;
+  player.x = event.clientX;
+  player.y = event.clientY;
+  player.initialized = true;
+});
+
+function checkPlayerSentryCollisions(dt) {
+  if (!player.initialized) {
+    player.x = canvasWidth * 0.5;
+    player.y = canvasHeight * 0.5;
+  }
+
+  if (player.invulnTimer > 0) player.invulnTimer -= dt;
+  if (player.alertTextTimer > 0) player.alertTextTimer -= dt;
+
+  for (const s of sentries) {
+    const sx = canvasWidth * s.rx;
+    const sy = canvasHeight * s.ry;
+    const dist = Math.hypot(player.x - sx, player.y - sy);
+    const hitDist = player.radius + s.radius + 8;
+
+    if (dist < hitDist && player.invulnTimer <= 0) {
+      player.hits += 1;
+      player.invulnTimer = 1.2;
+      player.alertTextTimer = 1.0;
+      batteries.left = Math.max(0, batteries.left - 10);
+      batteries.right = Math.max(0, batteries.right - 10);
+      break;
+    }
+  }
+}
+
+function drawPlayer() {
+  if (!player.initialized) return;
+
+  const isAlert = player.invulnTimer > 0;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius + 6, 0, Math.PI * 2);
+  ctx.fillStyle = isAlert ? "rgba(242, 132, 130, 0.35)" : "rgba(184, 242, 230, 0.22)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fillStyle = isAlert ? "#f28482" : "#b8f2e6";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#0b4f6c";
+  ctx.stroke();
+
+  if (player.alertTextTimer > 0) {
+    ctx.font = "800 12px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffe5e5";
+    ctx.fillText("DETECTED!", player.x, player.y - 22);
+  }
+
+  // Small collision counter badge in top-left corner
+  ctx.fillStyle = "rgba(11, 79, 108, 0.65)";
+  ctx.beginPath();
+  ctx.roundRect(14, 14, 128, 32, 10);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f6e7cb";
+  ctx.fillText(`Collisions: ${player.hits}`, 26, 34);
+}
+
+/* =========================================================
+   Phase 12: Dual Battery Gauge for the Periscope Nodes
+   ========================================================= */
+const batteries = {
+  left: 100,
+  right: 100,
+};
+
+function updateBatteries(dt) {
+  const [leftNode, rightNode] = periscopeNodes;
+  const leftMoving = Math.abs(leftNode.targetAngle - leftNode.angle) > 0.02;
+  const rightMoving = Math.abs(rightNode.targetAngle - rightNode.angle) > 0.02;
+
+  if (leftMoving) {
+    batteries.left = Math.max(0, batteries.left - 18 * dt);
+  } else {
+    batteries.left = Math.min(100, batteries.left + 8 * dt);
+  }
+
+  if (rightMoving) {
+    batteries.right = Math.max(0, batteries.right - 18 * dt);
+  } else {
+    batteries.right = Math.min(100, batteries.right + 8 * dt);
+  }
+}
+
+function getBatteryColor(level) {
+  if (level > 55) return "#64dfdf";
+  if (level > 25) return "#f6e7cb";
+  return "#f28482";
+}
+
+function drawDualBatteryGauge() {
+  const panelW = 166;
+  const panelH = 62;
+  const x = canvasWidth - panelW - 14;
+  const y = 14;
+
+  // Frosted glass panel
+  ctx.fillStyle = "rgba(11, 79, 108, 0.65)";
+  ctx.beginPath();
+  ctx.roundRect(x, y, panelW, panelH, 12);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  const items = [
+    { label: "L", level: batteries.left, rowY: y + 22 },
+    { label: "R", level: batteries.right, rowY: y + 46 },
+  ];
+
+  items.forEach((item) => {
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f6e7cb";
+    ctx.fillText(item.label, x + 12, item.rowY + 1);
+
+    const barX = x + 30;
+    const barY = item.rowY - 8;
+    const barW = 88;
+    const barH = 10;
+
+    // Bar track
+    ctx.fillStyle = "rgba(6, 30, 42, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, 5);
+    ctx.fill();
+
+    // Bar fill
+    const fillW = Math.max(0, (barW * item.level) / 100);
+    if (fillW > 0) {
+      ctx.fillStyle = getBatteryColor(item.level);
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, fillW, barH, 5);
+      ctx.fill();
+    }
+
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`${Math.round(item.level)}%`, x + panelW - 10, item.rowY + 1);
+  });
+}
+
 function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   drawCoveEnvironment(timestamp / 1000);
   drawSentries();
   drawPeriscope();
   drawSafeCorridor();
+  drawPlayer();
+  drawDualBatteryGauge();
 
   // Soft expanding tidepool ripples
   ripples.forEach((r) => {
@@ -715,7 +886,9 @@ function animate(timestamp) {
 
   updateCanvas(dt);
   updatePeriscope(dt);
+  updateBatteries(dt);
   updateSentries(dt);
+  checkPlayerSentryCollisions(dt);
   drawCanvas(timestamp);
   requestAnimationFrame(animate);
 }
