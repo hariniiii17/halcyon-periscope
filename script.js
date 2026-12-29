@@ -1115,6 +1115,34 @@ function drawMoonTideEddies(timeSec) {
   });
 }
 
+/* =========================================================
+   Phase 19: Unified Status HUD (Periscope, Eddies, Battery)
+   ========================================================= */
+function drawSystemStatusHUD() {
+  const panelW = 212;
+  const panelH = 48;
+  const x = 14;
+  const y = canvasHeight - panelH - 14;
+
+  const dashReady = batteries.left >= 10 && batteries.right >= 10;
+  const statusText = dashReady ? "DASH READY" : "LOW BATTERY";
+
+  ctx.fillStyle = "rgba(11, 79, 108, 0.65)";
+  ctx.beginPath();
+  ctx.roundRect(x, y, panelW, panelH, 12);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f6e7cb";
+  ctx.fillText(`LVL ${introPuzzle.level}  ·  HITS: ${player.hits}`, x + 12, y + 20);
+  ctx.fillStyle = dashReady ? "#64dfdf" : "#f28482";
+  ctx.fillText(statusText, x + 12, y + 36);
+}
+
 function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   drawCoveEnvironment(timestamp / 1000);
@@ -1127,6 +1155,7 @@ function drawCanvas(timestamp) {
   drawDashTrail();
   drawPlayer();
   drawDualBatteryGauge();
+  drawSystemStatusHUD();
 
   // Soft expanding tidepool ripples
   ripples.forEach((r) => {
