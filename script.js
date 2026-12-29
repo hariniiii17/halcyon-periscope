@@ -536,26 +536,36 @@ function drawSafeCorridor() {
   if (!isInsideScreen) return;
 
   // Safe corridor is active when the two beams cross inside the upper/middle cove
-  const isSafe =
+  const isInZone =
     hit.x > canvasWidth * 0.2 &&
     hit.x < canvasWidth * 0.8 &&
     hit.y > canvasHeight * 0.08 &&
     hit.y < canvasHeight * 0.78;
 
-  const pulseRadius = isSafe ? 26 : 18;
+  const isBlockedByEddy =
+    typeof eddies !== "undefined" &&
+    eddies.some((e) => Math.hypot(hit.x - canvasWidth * e.rx, hit.y - canvasHeight * e.ry) < e.baseR);
+
+  const isSafe = isInZone && !isBlockedByEddy;
+
+  const pulseRadius = isSafe ? 26 : 20;
   ctx.beginPath();
   ctx.arc(hit.x, hit.y, pulseRadius, 0, Math.PI * 2);
-  ctx.fillStyle = isSafe ? "rgba(100, 223, 223, 0.28)" : "rgba(242, 132, 130, 0.22)";
+  ctx.fillStyle = isSafe ? "rgba(100, 223, 223, 0.28)" : "rgba(242, 132, 130, 0.26)";
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = isSafe ? "rgba(184, 242, 230, 0.95)" : "rgba(242, 132, 130, 0.85)";
+  ctx.strokeStyle = isSafe ? "rgba(184, 242, 230, 0.95)" : "rgba(242, 132, 130, 0.9)";
   ctx.stroke();
 
-  if (isSafe) {
+  if (isSafe || isBlockedByEddy) {
     ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillStyle = "#f6e7cb";
-    ctx.fillText("SAFE CORRIDOR", hit.x, hit.y - pulseRadius - 8);
+    ctx.fillStyle = isBlockedByEddy ? "#ffd6d6" : "#f6e7cb";
+    ctx.fillText(
+      isBlockedByEddy ? "ROUTE BLOCKED" : "SAFE CORRIDOR",
+      hit.x,
+      hit.y - pulseRadius - 8
+    );
   }
 }
 
@@ -1055,14 +1065,27 @@ function drawReefObstacles() {
 }
 
 /* =========================================================
-   Phase 17: Receding Moon Tide Eddies in the Arena
+   Phase 18: Moving Eddies That Block Safe Routes
    ========================================================= */
 const eddies = [
-  { rx: 0.16, ry: 0.34, baseR: 38, dir: 1 },
-  { rx: 0.84, ry: 0.34, baseR: 38, dir: -1 },
-  { rx: 0.18, ry: 0.72, baseR: 30, dir: -1 },
-  { rx: 0.82, ry: 0.72, baseR: 30, dir: 1 },
+  { rx: 0.16, ry: 0.34, minRx: 0.12, maxRx: 0.38, vx: 0.045, dir: 1, baseR: 38, spinDir: 1 },
+  { rx: 0.84, ry: 0.34, minRx: 0.62, maxRx: 0.88, vx: 0.04, dir: -1, baseR: 38, spinDir: -1 },
+  { rx: 0.18, ry: 0.72, minRx: 0.12, maxRx: 0.34, vx: 0.05, dir: 1, baseR: 30, spinDir: -1 },
+  { rx: 0.82, ry: 0.72, minRx: 0.66, maxRx: 0.88, vx: 0.048, dir: -1, baseR: 30, spinDir: 1 },
 ];
+
+function updateEddies(dt) {
+  eddies.forEach((e) => {
+    e.rx += e.vx * e.dir * dt;
+    if (e.rx >= e.maxRx) {
+      e.rx = e.maxRx;
+      e.dir = -1;
+    } else if (e.rx <= e.minRx) {
+      e.rx = e.minRx;
+      e.dir = 1;
+    }
+  });
+}
 
 function drawMoonTideEddies(timeSec) {
   // Slow receding / rising moon-tide pulse between 0.65 and 1.15
@@ -1071,7 +1094,7 @@ function drawMoonTideEddies(timeSec) {
   eddies.forEach((e) => {
     const cx = canvasWidth * e.rx;
     const cy = canvasHeight * e.ry;
-    const rot = timeSec * 1.1 * e.dir;
+    const rot = timeSec * 1.1 * e.spinDir;
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -1137,6 +1160,7 @@ function animate(timestamp) {
   updatePeriscope(dt);
   updateBatteries(dt);
   updateDash(dt);
+  updateEddies(dt);
   updateSentries(dt);
   updateIntroPuzzle(dt);
   checkPlayerSentryCollisions(dt);
