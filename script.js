@@ -279,8 +279,81 @@ function updateCanvas(dt) {
   });
 }
 
-function drawCanvas() {
+function drawCoveEnvironment(timeSec) {
+  // Warm sandy cove floor along the bottom
+  ctx.beginPath();
+  ctx.moveTo(0, canvasHeight);
+  ctx.lineTo(0, canvasHeight * 0.86);
+  ctx.quadraticCurveTo(
+    canvasWidth * 0.25,
+    canvasHeight * 0.91,
+    canvasWidth * 0.5,
+    canvasHeight * 0.88
+  );
+  ctx.quadraticCurveTo(
+    canvasWidth * 0.78,
+    canvasHeight * 0.84,
+    canvasWidth,
+    canvasHeight * 0.9
+  );
+  ctx.lineTo(canvasWidth, canvasHeight);
+  ctx.closePath();
+  const sandGrad = ctx.createLinearGradient(0, canvasHeight * 0.82, 0, canvasHeight);
+  sandGrad.addColorStop(0, "rgba(246, 231, 203, 0.58)");
+  sandGrad.addColorStop(1, "rgba(230, 204, 178, 0.88)");
+  ctx.fillStyle = sandGrad;
+  ctx.fill();
+
+  // Left sheltered rock ledge
+  ctx.beginPath();
+  ctx.moveTo(0, canvasHeight * 0.18);
+  ctx.quadraticCurveTo(canvasWidth * 0.08, canvasHeight * 0.22, canvasWidth * 0.12, canvasHeight * 0.44);
+  ctx.quadraticCurveTo(canvasWidth * 0.14, canvasHeight * 0.68, canvasWidth * 0.06, canvasHeight * 0.9);
+  ctx.lineTo(0, canvasHeight * 0.9);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(38, 70, 83, 0.52)";
+  ctx.fill();
+
+  // Right sheltered rock ledge
+  ctx.beginPath();
+  ctx.moveTo(canvasWidth, canvasHeight * 0.22);
+  ctx.quadraticCurveTo(canvasWidth * 0.9, canvasHeight * 0.3, canvasWidth * 0.88, canvasHeight * 0.54);
+  ctx.quadraticCurveTo(canvasWidth * 0.86, canvasHeight * 0.75, canvasWidth * 0.94, canvasHeight * 0.92);
+  ctx.lineTo(canvasWidth, canvasHeight * 0.92);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(38, 70, 83, 0.48)";
+  ctx.fill();
+
+  // Gently swaying kelp fronds
+  const kelpPositions = [
+    { x: canvasWidth * 0.08, height: 110, phase: 0 },
+    { x: canvasWidth * 0.11, height: 85, phase: 1.4 },
+    { x: canvasWidth * 0.9, height: 100, phase: 0.7 },
+    { x: canvasWidth * 0.93, height: 125, phase: 2.1 },
+  ];
+
+  ctx.strokeStyle = "rgba(42, 157, 143, 0.65)";
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+
+  kelpPositions.forEach((k) => {
+    const sway = Math.sin(timeSec * 1.6 + k.phase) * 14;
+    const baseY = canvasHeight * 0.92;
+    ctx.beginPath();
+    ctx.moveTo(k.x, baseY);
+    ctx.quadraticCurveTo(
+      k.x + sway * 0.6,
+      baseY - k.height * 0.5,
+      k.x + sway,
+      baseY - k.height
+    );
+    ctx.stroke();
+  });
+}
+
+function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+  drawCoveEnvironment(timestamp / 1000);
 
   // Soft expanding tidepool ripples
   ripples.forEach((r) => {
@@ -311,7 +384,7 @@ function animate(timestamp) {
   lastTime = timestamp;
 
   updateCanvas(dt);
-  drawCanvas();
+  drawCanvas(timestamp);
   requestAnimationFrame(animate);
 }
 
