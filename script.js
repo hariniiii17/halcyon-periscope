@@ -1054,9 +1054,48 @@ function drawReefObstacles() {
   });
 }
 
+/* =========================================================
+   Phase 17: Receding Moon Tide Eddies in the Arena
+   ========================================================= */
+const eddies = [
+  { rx: 0.16, ry: 0.34, baseR: 38, dir: 1 },
+  { rx: 0.84, ry: 0.34, baseR: 38, dir: -1 },
+  { rx: 0.18, ry: 0.72, baseR: 30, dir: -1 },
+  { rx: 0.82, ry: 0.72, baseR: 30, dir: 1 },
+];
+
+function drawMoonTideEddies(timeSec) {
+  // Slow receding / rising moon-tide pulse between 0.65 and 1.15
+  const tideFactor = 0.9 + Math.sin(timeSec * 0.65) * 0.25;
+
+  eddies.forEach((e) => {
+    const cx = canvasWidth * e.rx;
+    const cy = canvasHeight * e.ry;
+    const rot = timeSec * 1.1 * e.dir;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+
+    for (let ring = 0; ring < 3; ring += 1) {
+      const r = (e.baseR - ring * 10) * tideFactor;
+      if (r <= 4) continue;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, ring * 1.2, ring * 1.2 + Math.PI * 1.25);
+      ctx.strokeStyle = `rgba(210, 248, 250, ${(0.34 - ring * 0.08).toFixed(2)})`;
+      ctx.lineWidth = 2.2 - ring * 0.4;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  });
+}
+
 function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   drawCoveEnvironment(timestamp / 1000);
+  drawMoonTideEddies(timestamp / 1000);
   drawReefObstacles();
   drawIntroPuzzle(timestamp / 1000);
   drawSentries();
