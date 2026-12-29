@@ -351,9 +351,101 @@ function drawCoveEnvironment(timeSec) {
   });
 }
 
+/* =========================================================
+   Phase 6: Two-Node Periscope with Rotating Prism Stalks
+   ========================================================= */
+const periscopeNodes = [
+  { id: "left", rx: 0.14, ry: 0.62, stalkLen: 82, angle: -0.45, targetAngle: -0.45 },
+  { id: "right", rx: 0.86, ry: 0.62, stalkLen: 82, angle: Math.PI + 0.45, targetAngle: Math.PI + 0.45 },
+];
+
+function updatePeriscope(dt) {
+  periscopeNodes.forEach((node) => {
+    const diff = node.targetAngle - node.angle;
+    node.angle += diff * Math.min(1, dt * 8);
+  });
+}
+
+function drawPeriscope() {
+  periscopeNodes.forEach((node) => {
+    const baseX = canvasWidth * node.rx;
+    const baseY = canvasHeight * node.ry;
+    const headX = baseX + Math.cos(node.angle) * node.stalkLen;
+    const headY = baseY + Math.sin(node.angle) * node.stalkLen;
+
+    // Soft prism light beam
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(node.angle);
+    const beamGrad = ctx.createLinearGradient(0, 0, 220, 0);
+    beamGrad.addColorStop(0, "rgba(184, 242, 230, 0.34)");
+    beamGrad.addColorStop(1, "rgba(184, 242, 230, 0)");
+    ctx.beginPath();
+    ctx.moveTo(10, -6);
+    ctx.lineTo(220, -48);
+    ctx.lineTo(220, 48);
+    ctx.lineTo(10, 6);
+    ctx.closePath();
+    ctx.fillStyle = beamGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // Articulated stalk
+    ctx.beginPath();
+    ctx.moveTo(baseX, baseY);
+    ctx.lineTo(headX, headY);
+    ctx.strokeStyle = "#d9c3a3";
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.strokeStyle = "#264653";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Base node collar
+    ctx.beginPath();
+    ctx.arc(baseX, baseY, 16, 0, Math.PI * 2);
+    ctx.fillStyle = "#264653";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#f6e7cb";
+    ctx.stroke();
+
+    // Rotating prism head
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(node.angle);
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(-10, -14);
+    ctx.lineTo(-10, 14);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(184, 242, 230, 0.92)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#0b4f6c";
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+document.addEventListener("keydown", (event) => {
+  const step = 0.22;
+  if (event.key === "q" || event.key === "Q") {
+    periscopeNodes[0].targetAngle -= step;
+  } else if (event.key === "e" || event.key === "E") {
+    periscopeNodes[0].targetAngle += step;
+  } else if (event.key === "a" || event.key === "A") {
+    periscopeNodes[1].targetAngle -= step;
+  } else if (event.key === "d" || event.key === "D") {
+    periscopeNodes[1].targetAngle += step;
+  }
+});
+
 function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   drawCoveEnvironment(timestamp / 1000);
+  drawPeriscope();
 
   // Soft expanding tidepool ripples
   ripples.forEach((r) => {
@@ -384,6 +476,7 @@ function animate(timestamp) {
   lastTime = timestamp;
 
   updateCanvas(dt);
+  updatePeriscope(dt);
   drawCanvas(timestamp);
   requestAnimationFrame(animate);
 }
