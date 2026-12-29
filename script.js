@@ -559,9 +559,80 @@ function drawSafeCorridor() {
   }
 }
 
+/* =========================================================
+   Phase 9: Patrolling Sentries Inside the Tidepool Arena
+   ========================================================= */
+const sentries = [
+  { rx: 0.24, ry: 0.24, minRx: 0.16, maxRx: 0.34, speed: 0.06, dir: 1, radius: 13 },
+  { rx: 0.76, ry: 0.28, minRx: 0.66, maxRx: 0.84, speed: 0.055, dir: -1, radius: 13 },
+  { rx: 0.22, ry: 0.78, minRx: 0.14, maxRx: 0.36, speed: 0.07, dir: 1, radius: 12 },
+  { rx: 0.78, ry: 0.8, minRx: 0.64, maxRx: 0.86, speed: 0.065, dir: -1, radius: 12 },
+];
+
+function updateSentries(dt) {
+  sentries.forEach((s) => {
+    s.rx += s.speed * s.dir * dt;
+    if (s.rx >= s.maxRx) {
+      s.rx = s.maxRx;
+      s.dir = -1;
+    } else if (s.rx <= s.minRx) {
+      s.rx = s.minRx;
+      s.dir = 1;
+    }
+  });
+}
+
+function drawSentries() {
+  const [leftNode, rightNode] = periscopeNodes;
+  const lx = canvasWidth * leftNode.rx + Math.cos(leftNode.angle) * leftNode.stalkLen;
+  const ly = canvasHeight * leftNode.ry + Math.sin(leftNode.angle) * leftNode.stalkLen;
+  const rx = canvasWidth * rightNode.rx + Math.cos(rightNode.angle) * rightNode.stalkLen;
+  const ry = canvasHeight * rightNode.ry + Math.sin(rightNode.angle) * rightNode.stalkLen;
+  const hit = getRayIntersection(lx, ly, leftNode.angle, rx, ry, rightNode.angle);
+
+  sentries.forEach((s) => {
+    const x = canvasWidth * s.rx;
+    const y = canvasHeight * s.ry;
+    const nearBeam = hit ? Math.hypot(hit.x - x, hit.y - y) < 60 : false;
+
+    // Subtle patrol lane track
+    ctx.beginPath();
+    ctx.moveTo(canvasWidth * s.minRx, y);
+    ctx.lineTo(canvasWidth * s.maxRx, y);
+    ctx.strokeStyle = "rgba(246, 231, 203, 0.22)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Detection aura ring
+    ctx.beginPath();
+    ctx.arc(x, y, s.radius + 14, 0, Math.PI * 2);
+    ctx.fillStyle = nearBeam ? "rgba(242, 132, 130, 0.28)" : "rgba(242, 132, 130, 0.14)";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = nearBeam ? "rgba(242, 132, 130, 0.95)" : "rgba(242, 132, 130, 0.45)";
+    ctx.stroke();
+
+    // Sentry body
+    ctx.beginPath();
+    ctx.arc(x, y, s.radius, 0, Math.PI * 2);
+    ctx.fillStyle = nearBeam ? "#e56b6f" : "#d96b6b";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#f6e7cb";
+    ctx.stroke();
+
+    // Direction eye
+    ctx.beginPath();
+    ctx.arc(x + s.dir * 5, y - 2, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff8dc";
+    ctx.fill();
+  });
+}
+
 function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   drawCoveEnvironment(timestamp / 1000);
+  drawSentries();
   drawPeriscope();
   drawSafeCorridor();
 
@@ -595,6 +666,7 @@ function animate(timestamp) {
 
   updateCanvas(dt);
   updatePeriscope(dt);
+  updateSentries(dt);
   drawCanvas(timestamp);
   requestAnimationFrame(animate);
 }
