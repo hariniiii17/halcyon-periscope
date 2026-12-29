@@ -198,3 +198,124 @@ document.addEventListener("keydown", (event) => {
 });
 
 newGame();
+
+/* =========================================================
+   Phase 4: HTML5 Canvas & Ambient Game Animation Loop
+   ========================================================= */
+const canvas = document.getElementById("tidepool-canvas");
+const ctx = canvas.getContext("2d");
+
+let canvasWidth = 0;
+let canvasHeight = 0;
+let lastTime = 0;
+
+const bubbles = [];
+const ripples = [];
+
+function createBubble(randomY = true) {
+  return {
+    x: Math.random() * canvasWidth,
+    y: randomY ? Math.random() * canvasHeight : canvasHeight + 20,
+    radius: 2 + Math.random() * 6,
+    speed: 18 + Math.random() * 28,
+    drift: (Math.random() - 0.5) * 14,
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.14 + Math.random() * 0.24,
+  };
+}
+
+function createRipple() {
+  return {
+    x: Math.random() * canvasWidth,
+    y: Math.random() * canvasHeight,
+    radius: 10 + Math.random() * 20,
+    maxRadius: 90 + Math.random() * 140,
+    speed: 20 + Math.random() * 18,
+    alpha: 0.22,
+  };
+}
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvasWidth = window.innerWidth;
+  canvasHeight = window.innerHeight;
+  canvas.width = Math.floor(canvasWidth * dpr);
+  canvas.height = Math.floor(canvasHeight * dpr);
+  canvas.style.width = `${canvasWidth}px`;
+  canvas.style.height = `${canvasHeight}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function initCanvas() {
+  resizeCanvas();
+  bubbles.length = 0;
+  ripples.length = 0;
+
+  for (let i = 0; i < 28; i += 1) {
+    bubbles.push(createBubble(true));
+  }
+  for (let i = 0; i < 5; i += 1) {
+    const r = createRipple();
+    r.radius = Math.random() * r.maxRadius;
+    ripples.push(r);
+  }
+}
+
+function updateCanvas(dt) {
+  bubbles.forEach((b, i) => {
+    b.y -= b.speed * dt;
+    b.phase += dt * 1.4;
+    b.x += Math.sin(b.phase) * b.drift * dt;
+    if (b.y < -20) {
+      bubbles[i] = createBubble(false);
+    }
+  });
+
+  ripples.forEach((r, i) => {
+    r.radius += r.speed * dt;
+    if (r.radius >= r.maxRadius) {
+      ripples[i] = createRipple();
+    }
+  });
+}
+
+function drawCanvas() {
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+  // Soft expanding tidepool ripples
+  ripples.forEach((r) => {
+    const progress = r.radius / r.maxRadius;
+    const opacity = (1 - progress) * r.alpha;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(235, 252, 250, ${opacity.toFixed(3)})`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+
+  // Rising sunlit bubbles
+  bubbles.forEach((b) => {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha.toFixed(3)})`;
+    ctx.fill();
+    ctx.strokeStyle = `rgba(235, 252, 250, ${(b.alpha * 1.4).toFixed(3)})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+}
+
+function animate(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+  lastTime = timestamp;
+
+  updateCanvas(dt);
+  drawCanvas();
+  requestAnimationFrame(animate);
+}
+
+window.addEventListener("resize", resizeCanvas);
+initCanvas();
+requestAnimationFrame(animate);
+
