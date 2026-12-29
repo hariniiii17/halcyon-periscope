@@ -1180,19 +1180,80 @@ function drawCanvas(timestamp) {
   });
 }
 
+/* =========================================================
+   Phase 20: Winning & Losing Conditions for Both Levels
+   ========================================================= */
+let gameEnded = false;
+
+function endGame(won, message) {
+  if (gameEnded) return;
+  gameEnded = true;
+  stopTimer();
+
+  const titleEl = document.getElementById("win-title");
+  if (titleEl) {
+    titleEl.textContent = won ? "You Win!" : "Game Over!";
+  }
+  winSummary.textContent = message;
+  playAgainBtn.textContent = won ? "Play Again" : "Try Again";
+  winModal.classList.remove("hidden");
+}
+
+function checkWinLoseConditions() {
+  if (gameEnded) return;
+
+  // Losing condition 1: too many sentry collisions
+  if (player.hits >= 5) {
+    endGame(false, `Detected ${player.hits} times on Level ${introPuzzle.level}. Watch the patrolling sentries!`);
+    return;
+  }
+
+  // Losing condition 2: both periscope batteries depleted
+  if (batteries.left <= 0 && batteries.right <= 0) {
+    endGame(false, `Both periscope batteries drained on Level ${introPuzzle.level}. Conserve dash power!`);
+    return;
+  }
+
+  // Winning condition: Level 2 beacon calibrated
+  if (introPuzzle.level === 2 && introPuzzle.solved) {
+    endGame(true, `Both Level 1 and Level 2 calibrated with ${player.hits} hits!`);
+  }
+}
+
+playAgainBtn.addEventListener("click", () => {
+  if (!gameEnded) return;
+  gameEnded = false;
+  player.hits = 0;
+  batteries.left = 100;
+  batteries.right = 100;
+  introPuzzle.level = 1;
+  introPuzzle.targetRx = 0.5;
+  introPuzzle.targetRy = 0.14;
+  introPuzzle.targetRadius = 28;
+  introPuzzle.holdTime = 0;
+  introPuzzle.solved = false;
+  introPuzzle.transitionTimer = 0;
+  if (levelBadgeEl) {
+    levelBadgeEl.textContent = "PHASE 20 · LEVEL 1";
+  }
+});
+
 function animate(timestamp) {
   if (!lastTime) lastTime = timestamp;
   const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
   lastTime = timestamp;
 
   updateCanvas(dt);
-  updatePeriscope(dt);
-  updateBatteries(dt);
-  updateDash(dt);
-  updateEddies(dt);
-  updateSentries(dt);
-  updateIntroPuzzle(dt);
-  checkPlayerSentryCollisions(dt);
+  if (!gameEnded) {
+    updatePeriscope(dt);
+    updateBatteries(dt);
+    updateDash(dt);
+    updateEddies(dt);
+    updateSentries(dt);
+    updateIntroPuzzle(dt);
+    checkPlayerSentryCollisions(dt);
+    checkWinLoseConditions();
+  }
   drawCanvas(timestamp);
   requestAnimationFrame(animate);
 }
