@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Periscope Puzzle — Phase 1</title>
+  <title>Periscope Puzzle — Phase 2</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main class="app">
+    <!-- Header Section -->
     <header class="header">
-      <div class="badge">PHASE 1</div>
+      <div class="badge">PHASE 2</div>
       <h1>Periscope Puzzle</h1>
       <p class="subtitle">Slide the tiles into numerical order to calibrate the lens.</p>
     </header>
 
+    <!-- Game Controls Section -->
     <section class="controls" aria-label="Game controls">
       <div class="difficulty" role="group" aria-label="Grid size">
         <button class="btn-toggle active" data-size="3" type="button">3 × 3</button>
@@ -22,6 +24,7 @@
       <button id="shuffle-btn" class="btn-primary" type="button">New Game</button>
     </section>
 
+    <!-- Stats Bar Section -->
     <section class="stats" aria-label="Game statistics">
       <div class="stat-card">
         <span class="stat-label">Moves</span>
@@ -37,15 +40,18 @@
       </div>
     </section>
 
-    <section class="board-wrapper">
+    <!-- Puzzle Board Section -->
+    <section class="board-wrapper" aria-label="Puzzle area">
       <div id="board" class="board" role="grid" aria-label="Sliding puzzle board"></div>
     </section>
 
+    <!-- Instructions Footer -->
     <footer class="hint">
       Click a tile next to the empty slot, or use the <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> arrow keys.
     </footer>
   </main>
 
+  <!-- Win Modal Dialog -->
   <div id="win-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
     <div class="modal-card">
       <div class="win-icon">✓</div>
