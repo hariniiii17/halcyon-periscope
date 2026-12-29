@@ -484,10 +484,86 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+/* =========================================================
+   Phase 8: Light Paths & Safe Corridor Detection
+   ========================================================= */
+function getRayIntersection(x1, y1, a1, x2, y2, a2) {
+  const dx1 = Math.cos(a1);
+  const dy1 = Math.sin(a1);
+  const dx2 = Math.cos(a2);
+  const dy2 = Math.sin(a2);
+  const denom = dx1 * dy2 - dy1 * dx2;
+  if (Math.abs(denom) < 0.05) return null;
+
+  const t1 = ((x2 - x1) * dy2 - (y2 - y1) * dx2) / denom;
+  const t2 = ((x2 - x1) * dy1 - (y2 - y1) * dx1) / denom;
+  if (t1 < 10 || t2 < 10) return null;
+
+  return { x: x1 + dx1 * t1, y: y1 + dy1 * t1 };
+}
+
+function drawSafeCorridor() {
+  const [leftNode, rightNode] = periscopeNodes;
+  const lx = canvasWidth * leftNode.rx + Math.cos(leftNode.angle) * leftNode.stalkLen;
+  const ly = canvasHeight * leftNode.ry + Math.sin(leftNode.angle) * leftNode.stalkLen;
+  const rx = canvasWidth * rightNode.rx + Math.cos(rightNode.angle) * rightNode.stalkLen;
+  const ry = canvasHeight * rightNode.ry + Math.sin(rightNode.angle) * rightNode.stalkLen;
+
+  // Draw crisp centerline light paths
+  [
+    { x: lx, y: ly, angle: leftNode.angle },
+    { x: rx, y: ry, angle: rightNode.angle },
+  ].forEach((ray) => {
+    const endX = ray.x + Math.cos(ray.angle) * Math.max(canvasWidth, canvasHeight);
+    const endY = ray.y + Math.sin(ray.angle) * Math.max(canvasWidth, canvasHeight);
+    ctx.save();
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(ray.x, ray.y);
+    ctx.lineTo(endX, endY);
+    ctx.strokeStyle = "rgba(184, 242, 230, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Safe corridor target zone at the center of the cove
+  const hit = getRayIntersection(lx, ly, leftNode.angle, rx, ry, rightNode.angle);
+  if (!hit) return;
+
+  const isInsideScreen =
+    hit.x >= 20 && hit.x <= canvasWidth - 20 && hit.y >= 20 && hit.y <= canvasHeight - 20;
+  if (!isInsideScreen) return;
+
+  // Safe corridor is active when the two beams cross inside the upper/middle cove
+  const isSafe =
+    hit.x > canvasWidth * 0.2 &&
+    hit.x < canvasWidth * 0.8 &&
+    hit.y > canvasHeight * 0.08 &&
+    hit.y < canvasHeight * 0.78;
+
+  const pulseRadius = isSafe ? 26 : 18;
+  ctx.beginPath();
+  ctx.arc(hit.x, hit.y, pulseRadius, 0, Math.PI * 2);
+  ctx.fillStyle = isSafe ? "rgba(100, 223, 223, 0.28)" : "rgba(242, 132, 130, 0.22)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = isSafe ? "rgba(184, 242, 230, 0.95)" : "rgba(242, 132, 130, 0.85)";
+  ctx.stroke();
+
+  if (isSafe) {
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f6e7cb";
+    ctx.fillText("SAFE CORRIDOR", hit.x, hit.y - pulseRadius - 8);
+  }
+}
+
 function drawCanvas(timestamp) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   drawCoveEnvironment(timestamp / 1000);
   drawPeriscope();
+  drawSafeCorridor();
 
   // Soft expanding tidepool ripples
   ripples.forEach((r) => {
