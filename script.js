@@ -560,24 +560,51 @@ function drawSafeCorridor() {
 }
 
 /* =========================================================
-   Phase 9: Patrolling Sentries Inside the Tidepool Arena
+   Phase 10: Different Patrol Movement Patterns
    ========================================================= */
 const sentries = [
-  { rx: 0.24, ry: 0.24, minRx: 0.16, maxRx: 0.34, speed: 0.06, dir: 1, radius: 13 },
-  { rx: 0.76, ry: 0.28, minRx: 0.66, maxRx: 0.84, speed: 0.055, dir: -1, radius: 13 },
-  { rx: 0.22, ry: 0.78, minRx: 0.14, maxRx: 0.36, speed: 0.07, dir: 1, radius: 12 },
-  { rx: 0.78, ry: 0.8, minRx: 0.64, maxRx: 0.86, speed: 0.065, dir: -1, radius: 12 },
+  { pattern: "horizontal", rx: 0.24, ry: 0.22, minRx: 0.14, maxRx: 0.34, speed: 0.065, dir: 1, radius: 13 },
+  { pattern: "vertical", rx: 0.88, ry: 0.36, minRy: 0.18, maxRy: 0.56, speed: 0.08, dir: 1, radius: 13 },
+  { pattern: "circle", cx: 0.2, cy: 0.78, orbitR: 0.055, angle: 0, speed: 1.3, rx: 0.255, ry: 0.78, dir: 1, radius: 12 },
+  { pattern: "wave", rx: 0.78, ry: 0.8, baseRy: 0.8, minRx: 0.62, maxRx: 0.88, waveAmp: 0.04, phase: 0, speed: 0.075, dir: -1, radius: 12 },
 ];
 
 function updateSentries(dt) {
   sentries.forEach((s) => {
-    s.rx += s.speed * s.dir * dt;
-    if (s.rx >= s.maxRx) {
-      s.rx = s.maxRx;
-      s.dir = -1;
-    } else if (s.rx <= s.minRx) {
-      s.rx = s.minRx;
-      s.dir = 1;
+    if (s.pattern === "horizontal") {
+      s.rx += s.speed * s.dir * dt;
+      if (s.rx >= s.maxRx) {
+        s.rx = s.maxRx;
+        s.dir = -1;
+      } else if (s.rx <= s.minRx) {
+        s.rx = s.minRx;
+        s.dir = 1;
+      }
+    } else if (s.pattern === "vertical") {
+      s.ry += s.speed * s.dir * dt;
+      if (s.ry >= s.maxRy) {
+        s.ry = s.maxRy;
+        s.dir = -1;
+      } else if (s.ry <= s.minRy) {
+        s.ry = s.minRy;
+        s.dir = 1;
+      }
+    } else if (s.pattern === "circle") {
+      s.angle += s.speed * dt;
+      s.rx = s.cx + Math.cos(s.angle) * s.orbitR;
+      s.ry = s.cy + Math.sin(s.angle) * (s.orbitR * 1.45);
+      s.dir = -Math.sin(s.angle) >= 0 ? 1 : -1;
+    } else if (s.pattern === "wave") {
+      s.rx += s.speed * s.dir * dt;
+      s.phase += dt * 3.5;
+      s.ry = s.baseRy + Math.sin(s.phase) * s.waveAmp;
+      if (s.rx >= s.maxRx) {
+        s.rx = s.maxRx;
+        s.dir = -1;
+      } else if (s.rx <= s.minRx) {
+        s.rx = s.minRx;
+        s.dir = 1;
+      }
     }
   });
 }
@@ -595,12 +622,34 @@ function drawSentries() {
     const y = canvasHeight * s.ry;
     const nearBeam = hit ? Math.hypot(hit.x - x, hit.y - y) < 60 : false;
 
-    // Subtle patrol lane track
-    ctx.beginPath();
-    ctx.moveTo(canvasWidth * s.minRx, y);
-    ctx.lineTo(canvasWidth * s.maxRx, y);
+    // Pattern-specific patrol track
     ctx.strokeStyle = "rgba(246, 231, 203, 0.22)";
     ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (s.pattern === "horizontal") {
+      ctx.moveTo(canvasWidth * s.minRx, y);
+      ctx.lineTo(canvasWidth * s.maxRx, y);
+    } else if (s.pattern === "vertical") {
+      ctx.moveTo(x, canvasHeight * s.minRy);
+      ctx.lineTo(x, canvasHeight * s.maxRy);
+    } else if (s.pattern === "circle") {
+      ctx.ellipse(
+        canvasWidth * s.cx,
+        canvasHeight * s.cy,
+        canvasWidth * s.orbitR,
+        canvasHeight * s.orbitR * 1.45,
+        0,
+        0,
+        Math.PI * 2
+      );
+    } else if (s.pattern === "wave") {
+      for (let i = 0; i <= 24; i += 1) {
+        const px = s.minRx + ((s.maxRx - s.minRx) * i) / 24;
+        const py = s.baseRy + Math.sin(i * 0.6) * s.waveAmp;
+        if (i === 0) ctx.moveTo(canvasWidth * px, canvasHeight * py);
+        else ctx.lineTo(canvasWidth * px, canvasHeight * py);
+      }
+    }
     ctx.stroke();
 
     // Detection aura ring
