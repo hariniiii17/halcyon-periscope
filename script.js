@@ -1220,12 +1220,30 @@ function checkWinLoseConditions() {
   }
 }
 
-playAgainBtn.addEventListener("click", () => {
-  if (!gameEnded) return;
+/* =========================================================
+   Phase 21: Instant Restart & Full Puzzle Reset
+   ========================================================= */
+function resetAll() {
   gameEnded = false;
   player.hits = 0;
+  player.invulnTimer = 0;
+  player.alertTextTimer = 0;
+  dashTimer = 0;
+  dashTrail.length = 0;
+
   batteries.left = 100;
   batteries.right = 100;
+
+  periscopeNodes[0].angle = -0.45;
+  periscopeNodes[0].targetAngle = -0.45;
+  periscopeNodes[1].angle = Math.PI + 0.45;
+  periscopeNodes[1].targetAngle = Math.PI + 0.45;
+
+  sentries[0].speed = 0.065;
+  sentries[1].speed = 0.08;
+  sentries[2].speed = 1.3;
+  sentries[3].speed = 0.075;
+
   introPuzzle.level = 1;
   introPuzzle.targetRx = 0.5;
   introPuzzle.targetRy = 0.14;
@@ -1233,9 +1251,24 @@ playAgainBtn.addEventListener("click", () => {
   introPuzzle.holdTime = 0;
   introPuzzle.solved = false;
   introPuzzle.transitionTimer = 0;
+
   if (levelBadgeEl) {
-    levelBadgeEl.textContent = "PHASE 20 · LEVEL 1";
+    levelBadgeEl.textContent = "PHASE 21 · LEVEL 1";
   }
+
+  newGame();
+}
+
+shuffleBtn.addEventListener("click", resetAll);
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "r" || event.key === "R") {
+    resetAll();
+  }
+});
+
+playAgainBtn.addEventListener("click", () => {
+  resetAll();
 });
 
 function animate(timestamp) {
